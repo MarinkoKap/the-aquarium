@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aquarium</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            overflow: hidden;
+            font-family: sans-serif;
+        }
+
+        .aquarium {
+            width: 100vw;
+            height: 100vh;
+            background: linear-gradient(180deg, #1a9fd4 0%, #0d5c87 50%, #034d6e 100%);
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Water bubbles effect */
+        .aquarium::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image: 
+                radial-gradient(circle at 20% 80%, rgba(255,255,255,0.1) 2px, transparent 2px),
+                radial-gradient(circle at 80% 20%, rgba(255,255,255,0.1) 3px, transparent 3px),
+                radial-gradient(circle at 40% 40%, rgba(255,255,255,0.08) 2px, transparent 2px),
+                radial-gradient(circle at 60% 70%, rgba(255,255,255,0.1) 4px, transparent 4px),
+                radial-gradient(circle at 90% 50%, rgba(255,255,255,0.06) 2px, transparent 2px);
+            background-size: 200px 200px;
+            animation: bubbles 20s linear infinite;
+            pointer-events: none;
+        }
+
+        @keyframes bubbles {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(-200px); }
+        }
+
+        /* Sandy bottom */
+        .sand {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 80px;
+            background: linear-gradient(180deg, #c4a35a 0%, #a68b3d 50%, #8b7355 100%);
+            border-top: 4px solid #d4b86a;
+        }
+
+        .sand::before {
+            content: '';
+            position: absolute;
+            top: -10px;
+            left: 0;
+            right: 0;
+            height: 10px;
+            background: linear-gradient(180deg, transparent, rgba(196, 163, 90, 0.5));
+        }
+
+        /* Seaweed */
+        .seaweed {
+            position: absolute;
+            bottom: 80px;
+            font-size: 60px;
+            animation: sway 3s ease-in-out infinite;
+            transform-origin: bottom center;
+        }
+
+        @keyframes sway {
+            0%, 100% { transform: rotate(-5deg); }
+            50% { transform: rotate(5deg); }
+        }
+
+        /* Fish and creatures */
+        .creature {
+            position: absolute;
+            font-size: 40px;
+            cursor: default;
+            user-select: none;
+            transition: transform 0.3s ease;
+            filter: drop-shadow(2px 2px 3px rgba(0,0,0,0.3));
+        }
+
+        .creature.flip {
+            transform: scaleX(-1);
+        }
+
+        /* Light rays from surface */
+        .light-ray {
+            position: absolute;
+            top: 0;
+            width: 60px;
+            height: 100%;
+            background: linear-gradient(180deg, rgba(255,255,255,0.15) 0%, transparent 60%);
+            transform-origin: top center;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="aquarium" id="aquarium">
+        <!-- Light rays -->
+        <div class="light-ray" style="left: 15%; transform: rotate(5deg);"></div>
+        <div class="light-ray" style="left: 45%; transform: rotate(-3deg);"></div>
+        <div class="light-ray" style="left: 75%; transform: rotate(8deg);"></div>
+        
+        <!-- Sandy bottom -->
+        <div class="sand"></div>
+    </div>
+
+    <script>
+        const aquarium = document.getElementById('aquarium');
+        
+        // Sea creatures emoji list
+        const creatures = [
+            '🐠', '🐟', '🐡', '🦈', '🐳', '🐙', '🐬', '🐢', '🦀', '🦐',
+            '🦑', '🐌', '🐊', '🦞', '🦑', '🐠', '🐟', '🐡'
+        ];
+        
+        // Seaweed positions
+        const seaweedPositions = [5, 15, 25, 35, 65, 75, 85, 95];
+        seaweedPositions.forEach((pos, i) => {
+            const seaweed = document.createElement('div');
+            seaweed.className = 'seaweed';
+            seaweed.textContent = '🌿';
+            seaweed.style.left = pos + '%';
+            seaweed.style.animationDelay = (i * 0.3) + 's';
+            aquarium.appendChild(seaweed);
+        });
+
+        // Create sea creatures
+        class Creature {
+            constructor(emoji) {
+                this.element = document.createElement('div');
+                this.element.className = 'creature';
+                this.element.textContent = emoji;
+                
+                this.size = 30 + Math.random() * 30;
+                this.element.style.fontSize = this.size + 'px';
+                
+                this.x = Math.random() * window.innerWidth;
+                this.y = 50 + Math.random() * (window.innerHeight - 200);
+                
+                this.speedX = (Math.random() * 2 + 1) * (Math.random() < 0.5 ? 1 : -1);
+                this.speedY = (Math.random() * 0.5 - 0.25);
+                this.direction = this.speedX > 0 ? 1 : -1;
+                
+                this.updatePosition();
+                aquarium.appendChild(this.element);
+            }
+            
+            updatePosition() {
+                this.element.style.left = this.x + 'px';
+                this.element.style.top = this.y + 'px';
+                
+                if (this.direction === 1) {
+                    this.element.classList.add('flip');
+                } else {
+                    this.element.classList.remove('flip');
+                }
+            }
+            
+            move() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+                
+                // Bounce off walls
+                if (this.x < -50 || this.x > window.innerWidth + 50) {
+                    this.speedX *= -1;
+                    this.direction *= -1;
+                }
+                
+                // Keep within vertical bounds
+                if (this.y < 50 || this.y > window.innerHeight - 150) {
+                    this.speedY *= -1;
+                }
+                
+                this.updatePosition();
+            }
+        }
+
+        // Initialize creatures
+        const seaCreatures = [];
+        creatures.forEach((emoji, i) => {
+            // Stagger creation for initial positions
+            setTimeout(() => {
+                seaCreatures.push(new Creature(emoji));
+            }, i * 100);
+        });
+
+        // Animation loop
+        function animate() {
+            seaCreatures.forEach(creature => creature.move());
+            requestAnimationFrame(animate);
+        }
+
+        // Handle window resize
+        window.addEventListener('resize', () => {
+            seaCreatures.forEach(creature => {
+                if (creature.x > window.innerWidth) {
+                    creature.x = -50;
+                }
+                if (creature.y > window.innerHeight - 150) {
+                    creature.y = window.innerHeight - 150;
+                }
+            });
+        });
+
+        // Start animation
+        setTimeout(animate, 500);
+    </script>
+</body>
+</html>
